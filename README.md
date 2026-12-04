@@ -1,6 +1,6 @@
 # PayFlow API
 
-API REST para criação e consulta de pagamentos, desenvolvida como parte de um desafio técnico para Back-end Júnior.
+API REST para criação, consulta e gerenciamento de pagamentos, desenvolvida como parte de um desafio técnico para Back-end Júnior.
 
 ## Tecnologias utilizadas
 
@@ -20,6 +20,7 @@ API REST para criação e consulta de pagamentos, desenvolvida como parte de um 
 - Criação de pagamentos.
 - Consulta de pagamento por identificador (UUID).
 - Listagem de pagamentos cadastrados.
+- Cancelamento de pagamentos pendentes.
 - Validação dos dados recebidos.
 - Prevenção de referências externas duplicadas.
 - Persistência de dados em MySQL.
@@ -37,7 +38,7 @@ API REST para criação e consulta de pagamentos, desenvolvida como parte de um 
 Clone o repositório:
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/Arthurflsimao/payflow-api.git
 ```
 
 Acesse a pasta:
@@ -114,6 +115,7 @@ http://localhost:3000/api-docs
 | POST | /api/payments | Cria um pagamento |
 | GET | /api/payments | Lista os pagamentos |
 | GET | /api/payments/{id} | Consulta um pagamento por UUID |
+| PATCH | /api/payments/{id}/cancel | Cancela um pagamento pendente |
 
 ### Métodos de pagamento aceitos
 
