@@ -28,6 +28,17 @@ async function getPaymentById(req, res) {
     try {
         const { id } = req.params;
 
+        // Verifica se o ID possui formato UUID válido.
+        const uuidRegex =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+        if (!uuidRegex.test(id)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'O ID informado não possui um formato UUID válido.'
+            });
+        }
+
         const payment = await Payment.findByPk(id);
 
         if (!payment) {

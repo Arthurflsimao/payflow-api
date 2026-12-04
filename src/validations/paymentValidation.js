@@ -1,7 +1,21 @@
 function validatePayment(data) {
     const errors = [];
 
-    const { amount, currency, method, description, external_reference } = data;
+    if (
+        data === null ||
+        typeof data !== 'object' ||
+        Array.isArray(data)
+    ) {
+        return ['O corpo da requisição deve ser um objeto JSON válido.'];
+    }
+
+    const {
+        amount,
+        currency,
+        method,
+        description,
+        external_reference
+    } = data;
 
     if (amount === undefined || amount === null || amount === '') {
         errors.push('O valor do pagamento é obrigatório.');
@@ -43,3 +57,4 @@ function validatePayment(data) {
 }
 
 module.exports = validatePayment;
+

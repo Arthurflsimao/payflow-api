@@ -11,6 +11,24 @@ async function createPayment(data) {
         throw error;
     }
 
+    // Verifica se a referência externa já está cadastrada.
+    if (data.external_reference) {
+        const existingPayment = await Payment.findOne({
+            where: {
+                external_reference: data.external_reference
+            }
+        });
+
+        if (existingPayment) {
+            const error = new Error(
+                'Já existe um pagamento com essa referência externa.'
+            );
+
+            error.statusCode = 409;
+            throw error;
+        }
+    }
+
     const payment = await Payment.create({
         amount: data.amount.toFixed(2),
         currency: data.currency || 'BRL',
@@ -26,3 +44,4 @@ async function createPayment(data) {
 module.exports = {
     createPayment
 };
+
