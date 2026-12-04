@@ -28,7 +28,6 @@ async function getPaymentById(req, res) {
     try {
         const { id } = req.params;
 
-        // Verifica se o ID possui formato UUID válido.
         const uuidRegex =
             /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -62,7 +61,7 @@ async function getPaymentById(req, res) {
     }
 }
 
-
+// Criar pagamento
 async function createPayment(req, res) {
     try {
         const payment = await paymentService.createPayment(req.body);
@@ -83,8 +82,41 @@ async function createPayment(req, res) {
     }
 }
 
+// Cancelar pagamento
+async function cancelPayment(req, res) {
+    try {
+        const { id } = req.params;
+
+        const uuidRegex =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+        if (!uuidRegex.test(id)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'O ID informado não possui um formato UUID válido.'
+            });
+        }
+
+        const payment = await paymentService.cancelPayment(id);
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Pagamento cancelado com sucesso.',
+            data: payment
+        });
+    } catch (error) {
+        console.error('Erro ao cancelar pagamento:', error);
+
+        return res.status(error.statusCode || 500).json({
+            status: 'error',
+            message: error.message || 'Erro interno ao cancelar pagamento.'
+        });
+    }
+}
+
 module.exports = {
     createPayment,
     getPayments,
-    getPaymentById
+    getPaymentById,
+    cancelPayment
 };

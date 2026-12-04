@@ -9,6 +9,7 @@ jest.mock('../src/models/Payment', () => ({
 }));
 
 const Payment = require('../src/models/Payment');
+const paymentService = require('../src/services/paymentService');
 
 describe('Pagamentos - Criação', () => {
     beforeEach(() => {
@@ -87,7 +88,6 @@ describe('Pagamentos - Criação', () => {
         expect(response.body.status).toBe('error');
         expect(Payment.create).not.toHaveBeenCalled();
     });
-
 
     it('deve rejeitar um pagamento com referência externa duplicada', async () => {
         Payment.findOne.mockResolvedValue({
@@ -186,5 +186,144 @@ describe('Pagamentos - Consulta e listagem', () => {
 
         expect(Payment.findByPk).not.toHaveBeenCalled();
     });
-
 });
+
+describe('Pagamentos - Cancelamento', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('deve cancelar um pagamento pendente com sucesso', async () => {
+        const payment = {
+            id: '123',
+            status: 'PENDING',
+            update: jest.fn().mockImplementation(async (data) => {
+                Object.assign(payment, data);
+                return payment;
+            })
+        };
+
+        Payment.findByPk.mockResolvedValue(payment);
+
+        const result = await paymentService.cancelPayment('123');
+
+        expect(Payment.findByPk).toHaveBeenCalledWith('123');
+        expect(payment.update).toHaveBeenCalledWith({
+            status: 'CANCELLED'
+        });
+        expect(result.status).toBe('CANCELLED');
+    });
+
+    it('não deve cancelar um pagamento inexistente', async () => {
+        Payment.findByPk.mockResolvedValue(null);
+
+        await expect(
+            paymentService.cancelPayment('123')
+        ).rejects.toMatchObject({
+            statusCode: 404,
+            message: 'Pagamento não encontrado.'
+        });
+    });
+
+    it('não deve cancelar um pagamento que já foi pago', async () => {
+        const payment = {
+            id: '123',
+            status: 'PAID',
+            update: jest.fn()
+        };
+
+        Payment.findByPk.mockResolvedValue(payment);
+
+        await expect(
+            paymentService.cancelPayment('123')
+        ).rejects.toMatchObject({
+            statusCode: 409
+        });
+
+        expect(payment.update).not.toHaveBeenCalled();
+    });
+
+    it('não deve cancelar um pagamento que já foi cancelado', async () => {
+        const payment = {
+            id: '123',
+            status: 'CANCELLED',
+            update: jest.fn()
+        };
+
+        Payment.findByPk.mockResolvedValue(payment);
+
+        await expect(
+            paymentService.cancelPayment('123')
+        ).rejects.toMatchObject({
+            statusCode: 409
+        });
+
+        expect(payment.update).not.toHaveBeenCalled();
+    });
+});
+
+describe('PATCH /api/payments/:id/cancel', () => {
+    const paymentId = 'dd1aa431-f7d1-4fab-8c72-d8f61b07cd11';
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('deve cancelar um pagamento pendente e retornar HTTP 200', async () => {
+        const payment = {
+            id: paymentId,
+            status: 'PENDING',
+            update: jest.fn(async function (data) {
+                Object.assign(this, data);
+                return this;
+            })
+        };
+
+        Payment.findByPk.mockResolvedValue(payment);
+
+        const response = await request(app)
+            .patch(`/api/payments/${paymentId}/cancel`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.status).toBe('success');
+        expect(response.body.message).toBe('Pagamento cancelado com sucesso.');
+        expect(response.body.data.status).toBe('CANCELLED');
+        expect(payment.update).toHaveBeenCalledWith({
+            status: 'CANCELLED'
+        });
+    });
+
+    it('deve retornar HTTP 400 quando o ID for inválido', async () => {
+        const response = await request(app)
+            .patch('/api/payments/id-invalido/cancel');
+
+        expect(response.status).toBe(400);
+        expect(response.body.status).toBe('error');
+    });
+
+    it('deve retornar HTTP 404 quando o pagamento não existir', async () => {
+        Payment.findByPk.mockResolvedValue(null);
+
+        const response = await request(app)
+            .patch(`/api/payments/${paymentId}/cancel`);
+
+        expect(response.status).toBe(404);
+        expect(response.body.status).toBe('error');
+        expect(response.body.message).toBe('Pagamento não encontrado.');
+    });
+
+    it('deve retornar HTTP 409 quando o pagamento não estiver pendente', async () => {
+        Payment.findByPk.mockResolvedValue({
+            id: paymentId,
+            status: 'PAID'
+        });
+
+        const response = await request(app)
+            .patch(`/api/payments/${paymentId}/cancel`);
+
+        expect(response.status).toBe(409);
+        expect(response.body.status).toBe('error');
+        expect(response.body.message).toContain('PAID');
+    });
+});
+

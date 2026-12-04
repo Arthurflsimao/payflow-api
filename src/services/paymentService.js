@@ -41,7 +41,33 @@ async function createPayment(data) {
     return payment;
 }
 
-module.exports = {
-    createPayment
-};
+// Cancela um pagamento que ainda está pendente.
+async function cancelPayment(id) {
+    const payment = await Payment.findByPk(id);
 
+    if (!payment) {
+        const error = new Error('Pagamento não encontrado.');
+        error.statusCode = 404;
+        throw error;
+    }
+
+    if (payment.status !== 'PENDING') {
+        const error = new Error(
+            `Não é possível cancelar um pagamento com status ${payment.status}.`
+        );
+
+        error.statusCode = 409;
+        throw error;
+    }
+
+    await payment.update({
+        status: 'CANCELLED'
+    });
+
+    return payment;
+}
+
+module.exports = {
+    createPayment,
+    cancelPayment
+};
