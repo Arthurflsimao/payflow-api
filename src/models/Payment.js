@@ -14,6 +14,11 @@ const Payment = sequelize.define('Payment', {
         unique: true
     },
 
+    checkout_url: {
+        type: DataTypes.TEXT,
+        allowNull: true
+    },
+
     amount: {
         type: DataTypes.DECIMAL(10, 2),
         allowNull: false

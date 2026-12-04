@@ -14,7 +14,7 @@ const {
  * /api/payments:
  *   post:
  *     summary: Criar um pagamento
- *     description: Valida os dados e registra um novo pagamento com status inicial PENDING.
+ *     description: Valida os dados e registra um novo pagamento com status inicial PENDING, criando uma sessão de checkout no Stripe.
  *     tags: [Payments]
  *     requestBody:
  *       required: true
@@ -40,7 +40,8 @@ const {
  *               message: Pagamento criado com sucesso.
  *               data:
  *                 id: dd1aa431-f7d1-4fab-8c72-d8f61b07cd11
- *                 gateway_payment_id: null
+ *                 gateway_payment_id: cs_test_exemplo123
+ *                 checkout_url: https://checkout.stripe.com/c/pay/cs_test_exemplo123
  *                 amount: '150.50'
  *                 currency: BRL
  *                 method: PIX
@@ -70,6 +71,15 @@ const {
  *             example:
  *               status: error
  *               message: Já existe um pagamento com essa referência externa.
+ *       502:
+ *         description: Falha na comunicação com o gateway de pagamento.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               status: error
+ *               message: Não foi possível iniciar o pagamento no Stripe.
  *       500:
  *         description: Erro interno ao criar pagamento.
  *         content:
@@ -101,7 +111,8 @@ router.post('/', createPayment);
  *               results: 1
  *               data:
  *                 - id: dd1aa431-f7d1-4fab-8c72-d8f61b07cd11
- *                   gateway_payment_id: null
+ *                   gateway_payment_id: cs_test_exemplo123
+ *                   checkout_url: https://checkout.stripe.com/c/pay/cs_test_exemplo123
  *                   amount: '150.50'
  *                   currency: BRL
  *                   method: PIX
@@ -150,7 +161,8 @@ router.get('/', getPayments);
  *               status: success
  *               data:
  *                 id: dd1aa431-f7d1-4fab-8c72-d8f61b07cd11
- *                 gateway_payment_id: null
+ *                 gateway_payment_id: cs_test_exemplo123
+ *                 checkout_url: https://checkout.stripe.com/c/pay/cs_test_exemplo123
  *                 amount: '150.50'
  *                 currency: BRL
  *                 method: PIX
@@ -218,7 +230,8 @@ router.get('/:id', getPaymentById);
  *               message: Pagamento cancelado com sucesso.
  *               data:
  *                 id: dd1aa431-f7d1-4fab-8c72-d8f61b07cd11
- *                 gateway_payment_id: null
+ *                 gateway_payment_id: cs_test_exemplo123
+ *                 checkout_url: https://checkout.stripe.com/c/pay/cs_test_exemplo123
  *                 amount: '150.50'
  *                 currency: BRL
  *                 method: PIX

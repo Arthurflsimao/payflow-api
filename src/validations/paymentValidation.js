@@ -32,12 +32,12 @@ function validatePayment(data) {
         errors.push('A moeda aceita atualmente é BRL.');
     }
 
-    const allowedMethods = ['PIX', 'CREDIT_CARD', 'BOLETO'];
+    const allowedMethods = ['PIX', 'CREDIT_CARD'];
 
     if (!method) {
         errors.push('O método de pagamento é obrigatório.');
     } else if (!allowedMethods.includes(method)) {
-        errors.push('Método de pagamento inválido.');
+        errors.push('Método de pagamento inválido. Utilize PIX ou CREDIT_CARD.');
     }
 
     if (description !== undefined && (
@@ -57,4 +57,3 @@ function validatePayment(data) {
 }
 
 module.exports = validatePayment;
-

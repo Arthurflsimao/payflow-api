@@ -5,10 +5,15 @@ const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
 
 const paymentRoutes = require('./routes/paymentRoutes');
+const stripeWebhookRoutes = require('./routes/stripeWebhookRoutes');
 
 const app = express();
 
 app.use(helmet());
+
+// O webhook precisa receber o corpo original, antes do express.json().
+app.use('/api/webhooks/stripe', stripeWebhookRoutes);
+
 app.use(express.json());
 
 // Documentação Swagger
@@ -48,7 +53,6 @@ app.get('/api/health', (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
-
 
 app.use('/api/payments', paymentRoutes);
 

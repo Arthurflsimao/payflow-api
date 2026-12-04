@@ -1,22 +1,30 @@
 {
   "name": "payflow-api",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "test": "jest --runInBand",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "nodejs",
+    "express",
+    "api",
+    "payments",
+    "stripe",
+    "mysql"
+  ],
+  "author": "Arthur Felix Latorre Simão",
   "license": "ISC",
-  "description": "",
+  "description": "API REST de pagamentos com integração Stripe em ambiente de testes",
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "mysql2": "^3.26.1",
     "sequelize": "^6.37.8",
+    "stripe": "^23.2.0",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   },

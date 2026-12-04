@@ -7,7 +7,8 @@ const options = {
         info: {
             title: 'PayFlow API',
             version: '1.0.0',
-            description: 'API REST para criação e consulta de pagamentos.'
+            description:
+                'API REST para criação e consulta de pagamentos, com integração ao Stripe em ambiente de testes.'
         },
 
         servers: [
@@ -31,7 +32,13 @@ const options = {
                         gateway_payment_id: {
                             type: 'string',
                             nullable: true,
-                            example: null
+                            example: 'cs_test_123'
+                        },
+                        checkout_url: {
+                            type: 'string',
+                            format: 'uri',
+                            nullable: true,
+                            example: 'https://checkout.stripe.com/c/pay/cs_test_123'
                         },
                         amount: {
                             type: 'string',
@@ -43,7 +50,7 @@ const options = {
                         },
                         method: {
                             type: 'string',
-                            enum: ['PIX', 'CREDIT_CARD', 'BOLETO'],
+                            enum: ['PIX', 'CREDIT_CARD'],
                             example: 'PIX'
                         },
                         status: {
@@ -87,6 +94,9 @@ const options = {
                     properties: {
                         amount: {
                             type: 'number',
+                            exclusiveMinimum: 0,
+                            maximum: 99999999.99,
+                            multipleOf: 0.01,
                             example: 150.50
                         },
                         currency: {
@@ -96,8 +106,10 @@ const options = {
                         },
                         method: {
                             type: 'string',
-                            enum: ['PIX', 'CREDIT_CARD', 'BOLETO'],
-                            example: 'PIX'
+                            enum: ['PIX', 'CREDIT_CARD'],
+                            example: 'PIX',
+                            description:
+                                'Método de pagamento escolhido. PIX ou cartão de crédito.'
                         },
                         description: {
                             type: 'string',
@@ -198,4 +210,3 @@ const options = {
 const swaggerSpec = swaggerJsdoc(options);
 
 module.exports = swaggerSpec;
-

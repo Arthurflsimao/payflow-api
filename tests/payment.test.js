@@ -8,8 +8,14 @@ jest.mock('../src/models/Payment', () => ({
     findByPk: jest.fn()
 }));
 
+jest.mock('../src/services/gatewayService', () => ({
+    createGatewayPayment: jest.fn(),
+    getGatewayPaymentStatus: jest.fn()
+}));
+
 const Payment = require('../src/models/Payment');
 const paymentService = require('../src/services/paymentService');
+const gatewayService = require('../src/services/gatewayService');
 
 describe('Pagamentos - Criação', () => {
     beforeEach(() => {
@@ -34,14 +40,29 @@ describe('Pagamentos - Criação', () => {
     });
 
     it('deve criar um pagamento com dados válidos', async () => {
-        Payment.create.mockResolvedValue({
+        const payment = {
             id: 'dd1aa431-f7d1-4fab-8c72-d8f61b07cd11',
             amount: '150.50',
             currency: 'BRL',
             method: 'PIX',
             description: 'Pagamento de teste',
             external_reference: 'PEDIDO-001',
-            status: 'PENDING'
+            status: 'PENDING',
+            update: jest.fn().mockImplementation(async (data) => {
+                Object.assign(payment, data);
+                return payment;
+            })
+        };
+
+        Payment.create.mockResolvedValue(payment);
+
+        gatewayService.createGatewayPayment.mockResolvedValue({
+            gateway_payment_id: 'cs_test_123456',
+            checkout_url: 'https://checkout.stripe.com/test',
+            gateway_response: {
+                id: 'cs_test_123456',
+                status: 'open'
+            }
         });
 
         const response = await request(app)
@@ -57,7 +78,51 @@ describe('Pagamentos - Criação', () => {
         expect(response.status).toBe(201);
         expect(response.body.status).toBe('success');
         expect(response.body.data.status).toBe('PENDING');
+        expect(response.body.data.gateway_payment_id).toBe('cs_test_123456');
+        expect(response.body.data.checkout_url).toBe(
+            'https://checkout.stripe.com/test'
+        );
+
         expect(Payment.create).toHaveBeenCalledTimes(1);
+        expect(gatewayService.createGatewayPayment).toHaveBeenCalledTimes(1);
+        expect(payment.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve marcar o pagamento como FAILED quando o Stripe falhar', async () => {
+        const payment = {
+            id: 'dd1aa431-f7d1-4fab-8c72-d8f61b07cd11',
+            status: 'PENDING',
+            update: jest.fn().mockImplementation(async (data) => {
+                Object.assign(payment, data);
+                return payment;
+            })
+        };
+
+        Payment.create.mockResolvedValue(payment);
+
+        gatewayService.createGatewayPayment.mockRejectedValue(
+            new Error('Falha de conexão com Stripe')
+        );
+
+        const response = await request(app)
+            .post('/api/payments')
+            .send({
+                amount: 100,
+                currency: 'BRL',
+                method: 'PIX'
+            });
+
+        expect(response.status).toBe(502);
+        expect(response.body.status).toBe('error');
+
+        expect(payment.update).toHaveBeenCalledWith({
+            status: 'FAILED',
+            gateway_response: {
+                error: 'Falha ao criar a sessão de pagamento no gateway.'
+            }
+        });
+
+        expect(payment.status).toBe('FAILED');
     });
 
     it('deve rejeitar um pagamento com valor negativo', async () => {
@@ -111,6 +176,7 @@ describe('Pagamentos - Criação', () => {
         );
 
         expect(Payment.create).not.toHaveBeenCalled();
+        expect(gatewayService.createGatewayPayment).not.toHaveBeenCalled();
     });
 });
 
@@ -326,4 +392,3 @@ describe('PATCH /api/payments/:id/cancel', () => {
         expect(response.body.message).toContain('PAID');
     });
 });
-
