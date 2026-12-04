@@ -255,4 +255,38 @@ describe('Stripe Webhook', () => {
 
         expect(constructEvent).not.toHaveBeenCalled();
     });
+
+    test('não deve marcar como PAID quando a sessão ainda estiver unpaid', async () => {
+        const payment = {
+            status: 'PENDING',
+            gateway_payment_id: 'cs_test_unpaid',
+            update: jest.fn()
+        };
+
+        Payment.findByPk.mockResolvedValue(payment);
+
+        constructEvent.mockReturnValue({
+            type: 'checkout.session.completed',
+            data: {
+                object: {
+                    id: 'cs_test_unpaid',
+                    payment_status: 'unpaid',
+                    metadata: {
+                        paymentId: 'payment-unpaid'
+                    }
+                }
+            }
+        });
+
+        const response = await request(app)
+            .post('/api/webhooks/stripe')
+            .set('stripe-signature', 'assinatura-valida')
+            .set('Content-Type', 'application/json')
+            .send({ teste: true });
+
+        expect(response.status).toBe(200);
+        expect(Payment.findByPk).toHaveBeenCalledWith('payment-unpaid');
+        expect(payment.update).not.toHaveBeenCalled();
+        expect(payment.status).toBe('PENDING');
+    });
 });
