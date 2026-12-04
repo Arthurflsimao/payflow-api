@@ -33,6 +33,8 @@ A aplicação utiliza o Stripe em ambiente de testes para criar sessões de paga
 - Documentação interativa com Swagger.
 - Testes automatizados com Jest e Supertest.
 
+O cancelamento altera o status do pagamento na PayFlow, desde que ele esteja pendente. Essa operação não representa, necessariamente, o cancelamento de uma sessão diretamente no Stripe.
+
 ## Métodos de pagamento aceitos
 
 - PIX
@@ -45,7 +47,7 @@ A integração utiliza exclusivamente o ambiente de testes do Stripe.
 - `PENDING`: pagamento criado e aguardando confirmação.
 - `PAID`: pagamento confirmado.
 - `FAILED`: falha no processamento do pagamento.
-- `CANCELLED`: pagamento cancelado ou sessão expirada.
+- `CANCELLED`: pagamento cancelado na aplicação ou sessão expirada no Stripe.
 
 ## Pré-requisitos
 
@@ -144,7 +146,20 @@ A Stripe CLI exibirá um segredo de assinatura para os webhooks. Configure esse 
 
 Mantenha a Stripe CLI em execução enquanto estiver testando o recebimento dos eventos.
 
-O status do pagamento é atualizado após a validação da assinatura e o processamento dos eventos recebidos. O redirecionamento do Checkout, por si só, não confirma um pagamento.
+O webhook valida a assinatura dos eventos recebidos e verifica se a sessão corresponde ao pagamento registrado na aplicação.
+
+Os eventos tratados são:
+
+| Evento Stripe | Comportamento na PayFlow |
+|---|---|
+| `checkout.session.completed` | Atualiza para `PAID` somente quando `payment_status` for `paid` |
+| `checkout.session.async_payment_succeeded` | Atualiza para `PAID` quando o pagamento for confirmado |
+| `checkout.session.async_payment_failed` | Atualiza para `FAILED` |
+| `checkout.session.expired` | Atualiza para `CANCELLED` |
+
+Eventos duplicados ou pagamentos que já foram processados não provocam uma nova atualização de status.
+
+O redirecionamento do Checkout, por si só, não confirma um pagamento. A confirmação depende do processamento do webhook.
 
 **Importante:** a integração está configurada para testes. Não utilize credenciais de produção nem realize cobranças reais.
 
@@ -172,6 +187,8 @@ Execute os testes com:
 ```bash
 npm test
 ```
+
+A suíte possui **31 testes automatizados**, distribuídos em quatro arquivos de teste.
 
 Os testes utilizam Jest e Supertest para verificar os endpoints, validações, regras de negócio, integração com o gateway e processamento de webhooks.
 
